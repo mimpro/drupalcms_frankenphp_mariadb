@@ -1,4 +1,4 @@
-# finalfranken — FrankenPHP + MariaDB (quickstart)
+# FrankenPHP + MariaDB (quickstart)
 
 This directory contains a small Docker Compose + Makefile workflow for local Drupal
 development using FrankenPHP and MariaDB, without ddev. So this also can be a good start for production environment
