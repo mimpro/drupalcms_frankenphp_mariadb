@@ -1,0 +1,4 @@
+# Ignore everything in caddy except the Caddyfile
+*
+!.gitignore
+!Caddyfile
