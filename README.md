@@ -12,23 +12,33 @@ Requirements
 - Make
 - Host should have a POSIX shell
 
-Quick start
-1. Start everything (creates volumes, writes .env, builds and starts services)
-   
-   make setup
+**Quick Start**
 
-2. Open a bash shell in the app container (as dev)
-   
-   make shell
+1. Start everything (creates volumes, writes `.env`, builds and starts services)
 
-Creating / installing Drupal
-- Create a new Drupal project in the mounted volume (runs composer create-project)
-  
+  ```bash
+  make setup
+  ```
+
+2. Open a bash shell in the app container (uses `APP_USER` from `.env`, default `dev`)
+
+  ```bash
+  make shell
+  ```
+
+**Creating / Installing Drupal**
+
+- Create a new Drupal project in the mounted volume (runs `composer create-project`):
+
+  ```bash
   make create-drupal
+  ```
 
-- Interactive site install (prompts shown, runs drush inside container)
-  
+- Interactive site install (prompts shown, runs `drush` inside container):
+
+  ```bash
   make install-drupal
+  ```
 
 Makefile useful targets
 
