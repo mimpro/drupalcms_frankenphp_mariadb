@@ -1,7 +1,7 @@
 # Drupal on FrankenPHP + MariaDB (quickstart)
 
 This directory contains a small Docker Compose + Makefile workflow for local Drupal
-development using FrankenPHP and MariaDB, without ddev. So this also can be a good start for production environment
+development using FrankenPHP and MariaDB, without DDEV. So this also can be a good start for production environment with some more configuration later
 
 
 Quick example (first clone this git to your_install_dir . )
