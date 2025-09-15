@@ -1,5 +1,5 @@
 ## Makefile for finalfranken - clean, single definitions
-.PHONY: setup build up down shell logs create-volumes gen-env env-check create-drupal install-drupal force-empty-db reset-drupal-db fix-drush
+.PHONY: setup build up down shell logs create-volumes gen-env env-check create-drupal install-drupal force-empty-db reset-db fix-drush
 
 MAKEFILE_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
