@@ -1,16 +1,17 @@
 FROM dunglas/frankenphp:latest
 
 USER root
-RUN echo "memory_limit=512M" > /usr/local/etc/php/conf.d/memory.ini
+ARG PHP_MEMORY_LIMIT
+RUN echo "memory_limit=${PHP_MEMORY_LIMIT:-512M}" > /usr/local/etc/php/conf.d/memory.ini
 
 # remove any pre-bundled app files so new volumes are not pre-populated
 RUN set -eux; rm -rf /app/* /app/.[!.]* 2>/dev/null || true; mkdir -p /app
 
-ARG APP_USER=dev
+ARG APP_FILESYSTEM_USERNAME
 ARG APP_UID=1000
 ARG APP_GID=1000
 
-ENV APP_USER=${APP_USER} APP_UID=${APP_UID} APP_GID=${APP_GID} \
+ENV APP_FILESYSTEM_USERNAME=${APP_FILESYSTEM_USERNAME} APP_UID=${APP_UID} APP_GID=${APP_GID} \
     BASE_ENTRYPOINT=docker-php-entrypoint \
     BASE_CMD="--config /etc/frankenphp/Caddyfile --adapter caddyfile"
 
@@ -36,10 +37,10 @@ WORKDIR /opt/app-src
 
 # create non-root user
 RUN set -eux; \
-    if ! getent group "${APP_GID}" >/dev/null 2>&1; then groupadd -g "${APP_GID}" "${APP_USER}"; fi; \
-    id -u "${APP_USER}" >/dev/null 2>&1 || useradd --uid "${APP_UID}" --gid "${APP_GID}" --create-home --home-dir "/home/${APP_USER}" --shell /bin/bash "${APP_USER}"; \
-    mkdir -p /data /config /home/${APP_USER} /app; \
-    chown -R "${APP_UID}:${APP_GID}" /app /home/${APP_USER} || true
+  if ! getent group "${APP_GID}" >/dev/null 2>&1; then groupadd -g "${APP_GID}" "${APP_FILESYSTEM_USERNAME}"; fi; \
+  id -u "${APP_FILESYSTEM_USERNAME}" >/dev/null 2>&1 || useradd --uid "${APP_UID}" --gid "${APP_GID}" --create-home --home-dir "/home/${APP_FILESYSTEM_USERNAME}" --shell /bin/bash "${APP_FILESYSTEM_USERNAME}"; \
+  mkdir -p /data /config /home/${APP_FILESYSTEM_USERNAME} /app; \
+  chown -R "${APP_UID}:${APP_GID}" /app /home/${APP_FILESYSTEM_USERNAME} || true
 
 # runtime entrypoint
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

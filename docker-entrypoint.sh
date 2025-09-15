@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-APP_USER=${APP_USER:-dev}
+APP_FILESYSTEM_USERNAME=${APP_FILESYSTEM_USERNAME:-dev}
 APP_UID=${APP_UID:-1000}
 APP_GID=${APP_GID:-1000}
 BASE_ENTRYPOINT=${BASE_ENTRYPOINT:-docker-php-entrypoint}
@@ -19,7 +19,7 @@ if [ ! -f /app/composer.json ] && [ -f /opt/app-src/composer.json ]; then
   if command -v gosu >/dev/null 2>&1; then
     gosu "${APP_UID}:${APP_GID}" sh -c "cd /app && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist"
   elif command -v su >/dev/null 2>&1; then
-    su -s /bin/sh "${APP_USER}" -c "cd /app && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist" || true
+    su -s /bin/sh "${APP_FILESYSTEM_USERNAME}" -c "cd /app && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist" || true
   else
     sh -c "cd /app && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist" || true
   fi
@@ -27,7 +27,7 @@ if [ ! -f /app/composer.json ] && [ -f /opt/app-src/composer.json ]; then
 fi
 
 # try to chown mounts so the runtime user can write (ignore failures)
-chown -R "${APP_UID}:${APP_GID}" /data /config /app /home/"${APP_USER}" 2>/dev/null || true
+chown -R "${APP_UID}:${APP_GID}" /data /config /app /home/"${APP_FILESYSTEM_USERNAME}" 2>/dev/null || true
 chmod -R u+rwX /data /config 2>/dev/null || true
 
 # helper -- run command as app user (prefer gosu, fallback to su/sh)
@@ -36,7 +36,7 @@ run_as_app_user() {
   if command -v gosu >/dev/null 2>&1; then
     exec gosu "${APP_UID}:${APP_GID}" sh -c "${CMD}"
   elif command -v su >/dev/null 2>&1; then
-    exec su -s /bin/sh "${APP_USER}" -c "exec ${CMD}"
+  exec su -s /bin/sh "${APP_FILESYSTEM_USERNAME}" -c "exec ${CMD}"
   else
     exec sh -c "${CMD}"
   fi

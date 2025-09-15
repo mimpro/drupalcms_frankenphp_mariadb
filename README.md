@@ -1,84 +1,57 @@
-# geminidocker (FrankenPHP + MariaDB)
+# finalfranken — FrankenPHP + MariaDB (quickstart)
 
-Minimal development Docker setup for a Drupal distribution using FrankenPHP + MariaDB.
+This directory contains a small Docker Compose + Makefile workflow for local Drupal
+development using FrankenPHP and MariaDB.
 
-Quick overview
-- Project uses docker compose and a small Makefile to manage common tasks.
-- Two named volumes are used: `drupal_files` (app files) and `mariadb_data` (database).
-- Makefile recipes create a .env with sane defaults, build images, bring services up, and provide helpers for Drupal install and drush.
+Main commands (run in `finalfranken/`):
 
-Requirements
-- Docker (engine + compose v2)
-- Make
-- Host should have a POSIX shell
+- **`make setup-docker`** — create volumes, generate `.env` (via `gen-env`), build images and start the stack.
 
-**Quick Start**
+- **`make create-drupal`** — run `composer create-project drupal/cms .` inside the app container (creates the project files in the `drupal_files` volume).
 
-1. Start everything (creates volumes, writes `.env`, builds and starts services)
+- **`make install-drupal`** — run the interactive Drush site installer inside the app container (uses values from `.env`).
 
-  ```bash
-  make setup
-  ```
+- **`make reset-drupal-db`** — safely drop & recreate only the configured Drupal database (useful if you want to reinstall drupal without manual db clearing).
 
-2. Open a bash shell in the app container (uses `APP_USER` from `.env`, default `dev`)
+Quick example
 
-  ```bash
-  make shell
-  ```
+1. Create and start the stack:
 
-**Creating / Installing Drupal**
+```bash
+cd finalfranken
+make setup-docker
+```
 
-- Create a new Drupal project in the mounted volume (runs `composer create-project`):
+2. Create project files with Composer:
 
-  ```bash
-  make create-drupal
-  ```
+```bash
+make create-drupal
+```
 
-- Interactive site install (prompts shown, runs `drush` inside container):
+3. Install Drupal:
 
-  ```bash
-  make install-drupal
-  ```
+```bash
+make install-drupal
+```
 
-Makefile useful targets
+4. If you need to reset the DB (safe):
 
-- make setup          — create volumes, generate .env, build images, start services
+```bash
+make reset-drupal-db
+```
 
-- make shell          — open a bash shell in the frankenphp container (user `dev`)
+Notes
 
-- make create-drupal  — run `composer create-project drupal/cms .` inside the container
+- If you truly want to wipe the entire MariaDB data volume (destructive), use `make force-empty-db`.
+- `make gen-env` interactively creates `.env` with `APP_FILESYSTEM_USERNAME` and DB credentials. Keep `.env` out of git.
+- If you change `APP_FILESYSTEM_USERNAME` in `.env`, rebuild the image so the named user exists inside the image (`make build` then `make up`).
 
-- make install-drupal — interactive installer script (prompts read from your terminal)
+Files of interest
 
-- make logs           — tail service logs
+- `Makefile` — main developer tasks and onboarding targets.
+- `docker-compose.yml` — services and named volumes.
+- `Dockerfile.frankenphp` — image build with non-root user build args.
+- `scripts/install.sh` — runs Drush site:install using `.env` values.
+- `scripts/reset-db.sh` — helper used by `make reset-drupal-db`.
 
-- make force-empty-db — destructive: empties mariadb_data (files removed)
-
-- make reset-drupal-db— drop & recreate the configured database only (reads .env)
-
-- make fix-drush      — installs a small drush wrapper at `./.bin/drush` and deploys it into the container
-
-Drush wrapper
-- A lightweight wrapper is written to `./.bin/drush`. It walks up parent directories to find `vendor/bin/drush` and execs it.
-- After running `make fix-drush` the wrapper is copied into the container at `/app/.bin/drush` and made executable. Optionally add `~/.local/bin` to your PATH so host `drush` runs the wrapper:
-  export PATH="$HOME/.local/bin:$PATH"
-
-Notes about volumes and /app content
-- Docker copies image files into an empty named volume when the volume is first mounted at the same path. If you mount the volume at `/app` the entire app tree is persisted.
-- To test a truly fresh image filesystem, stop the stack and remove or empty `drupal_files`:
-  docker compose down
-  docker volume rm drupal_files
-  make setup
-
-Permissions and PHP memory
-- `make gen-env` writes APP_UID/APP_GID values to `.env`. Make sure these match the user you want inside the container.
-- If drush/site-install runs out of memory, the scripts use `php -d memory_limit=512M` when invoking drush; increase if needed or change the image PHP ini.
-
-Where to look
-- Makefile — /home/dudy/geminidocker/Makefile
-- Compose file — /home/dudy/geminidocker/docker-compose.yml
-- Dockerfile — /home/dudy/geminidocker/Dockerfile.frankenphp
-- Interactive installer — /home/dudy/geminidocker/scripts/install.sh
-- Drush wrapper (host) — /home/dudy/geminidocker/scripts/drush-wrapper
-
-If you want the README trimmed further for distribution (or turned into a short quickstart), tell me which parts to keep and I will produce a smaller version.
+If you want a shorter README or additional examples, tell me which sections to keep and I'll update it.

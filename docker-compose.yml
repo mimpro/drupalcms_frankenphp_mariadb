@@ -6,17 +6,16 @@ services:
       context: .
       dockerfile: Dockerfile.frankenphp
       args:
-        APP_USER: "${APP_USER:-dev}"
+        APP_FILESYSTEM_USERNAME: "${APP_FILESYSTEM_USERNAME:-dev}"
         APP_UID: "${APP_UID:-1000}"
         APP_GID: "${APP_GID:-1000}"
-    image: gemini-frankenphp:prod
-    container_name: gemini-frankenphp
+    image: service-frankenphp:prod
     working_dir: /app
     ports:
       - "80:80"
       - "443:443"
     environment:
-      APP_USER: "${APP_USER:-dev}"
+      APP_FILESYSTEM_USERNAME: "${APP_FILESYSTEM_USERNAME:-dev}"
       APP_UID: "${APP_UID:-1000}"
       APP_GID: "${APP_GID:-1000}"
       COMPOSER_ALLOW_SUPERUSER: "1"
@@ -32,7 +31,6 @@ services:
 
   mariadb:
     image: mariadb:10.11
-    container_name: gemini-mariadb
     environment:
       MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?set in .env}"
       MARIADB_DATABASE: "${MARIADB_DATABASE:?set in .env}"
@@ -49,6 +47,9 @@ services:
 
 volumes:
   drupal_files:
+    name: "${COMPOSE_PROJECT_NAME:-franken}_drupal_files"
     external: true
+
   mariadb_data:
+    name: "${COMPOSE_PROJECT_NAME:-franken}_mariadb_data"
     external: true
