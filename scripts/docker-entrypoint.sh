@@ -36,7 +36,7 @@ run_as_app_user() {
   if command -v gosu >/dev/null 2>&1; then
     exec gosu "${APP_UID}:${APP_GID}" sh -c "${CMD}"
   elif command -v su >/dev/null 2>&1; then
-  exec su -s /bin/sh "${APP_FILESYSTEM_USERNAME}" -c "exec ${CMD}"
+    exec su -s /bin/sh "${APP_FILESYSTEM_USERNAME}" -c "exec ${CMD}"
   else
     exec sh -c "${CMD}"
   fi
