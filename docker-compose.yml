@@ -34,10 +34,10 @@ services:
     image: mariadb:10.11
     container_name: gemini-mariadb
     environment:
-      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:-rootpass}"
-      MARIADB_DATABASE: "${MARIADB_DATABASE:-drupal}"
-      MARIADB_USER: "${MARIADB_USER:-drupal}"
-      MARIADB_PASSWORD: "${MARIADB_PASSWORD:-drupalpass}"
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?set in .env}"
+      MARIADB_DATABASE: "${MARIADB_DATABASE:?set in .env}"
+      MARIADB_USER: "${MARIADB_USER:?set in .env}"
+      MARIADB_PASSWORD: "${MARIADB_PASSWORD:?set in .env}"
     volumes:
       - mariadb_data:/var/lib/mysql
     healthcheck:
