@@ -1,0 +1,183 @@
+Absolutely, Dudy. Let's architect this cleanly for production-grade durability and onboarding clarity. Here's a modular `docker-compose.yml` setup that meets your specs:
+
+---
+
+## 🧱 Overview of Requirements
+
+- **FrankenPHP** baked with Composer and Drupal extensions
+- **MariaDB** using the latest image
+- **Non-root shell access** inside FrankenPHP container
+- **External named volumes** for both services, resistant to `docker compose down -v`
+
+---
+
+## ⚙️ `docker-compose.yml`
+
+```yaml
+version: '3.8'
+
+services:
+  frankenphp:
+    image: dunglas/frankenphp:latest
+    container_name: frankenphp
+    user: www-data
+    working_dir: /app
+    volumes:
+      - frankenphp_data:/app
+    ports:
+      - "8080:80"
+    environment:
+      - COMPOSER_ALLOW_SUPERUSER=1
+    entrypoint: >
+      sh -c "
+      if [ ! -f /app/composer.json ]; then
+        composer create-project drupal/recommended-project /app;
+      fi &&
+      php -S 0.0.0.0:80 -t /app/web"
+
+  mariadb:
+    image: mariadb:latest
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: drupal
+      MYSQL_USER: drupal
+      MYSQL_PASSWORD: drupalpass
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+volumes:
+  frankenphp_data:
+    external: true
+  mariadb_data:
+    external: true
+```
+
+---
+
+## 🛠️ Volume Setup (Run Once)
+
+To make volumes external and persistent:
+
+```bash
+docker volume create --name frankenphp_data
+docker volume create --name mariadb_data
+```
+
+These won't be deleted by `docker compose down -v` unless explicitly removed via `docker volume rm`.
+
+---
+
+## 👤 Non-Root Shell Access
+
+The `user: www-data` line ensures shell access defaults to a non-root user. You can confirm with:
+
+```bash
+docker exec -it frankenphp whoami
+```
+
+---
+
+## 🧪 Testing & Next Steps
+
+- You can tweak the entrypoint to install additional PHP extensions (e.g., `pdo_mysql`, `gd`, etc.) via a custom Dockerfile if needed.
+- Want me to scaffold that Dockerfile for FrankenPHP with Drupal extensions and Composer baked in?
+- Or would you prefer a Makefile to automate volume creation and setup?
+
+Let’s make this bulletproof for your VPS deployment.
+
+
+Great question, Dudy. The `docker-compose.yml` I gave you is enough to get a working stack up and running—but for **production-grade clarity, reproducibility, and extensibility**, you'd likely want to add a few supporting files. Here's what I'd recommend:
+
+---
+
+## 📁 Suggested Supporting Files
+
+### 1. **Custom Dockerfile for FrankenPHP (Optional but Recommended)**
+If you want to bake in Composer, PHP extensions, and Drupal setup more cleanly:
+
+```Dockerfile
+# Dockerfile.frankenphp
+FROM dunglas/frankenphp:latest
+
+USER root
+
+RUN apt-get update && apt-get install -y \
+    unzip git libpng-dev libjpeg-dev libonig-dev libxml2-dev \
+    && docker-php-ext-install pdo_mysql gd
+
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+USER www-data
+WORKDIR /app
+```
+
+Then update your `docker-compose.yml`:
+
+```yaml
+frankenphp:
+  build:
+    context: .
+    dockerfile: Dockerfile.frankenphp
+```
+
+---
+
+### 2. **Makefile for Setup Automation**
+To automate volume creation, builds, and onboarding:
+
+```makefile
+setup:
+	docker volume create frankenphp_data
+	docker volume create mariadb_data
+	docker compose build
+	docker compose up -d
+
+down:
+	docker compose down
+
+shell:
+	docker exec -it frankenphp bash
+```
+
+---
+
+### 3. **.dockerignore**
+To avoid leaking host files into the build context:
+
+```
+.git
+node_modules
+vendor
+.env
+*.log
+```
+
+---
+
+### 4. **README.md (for onboarding clarity)**
+Documenting how to use the stack helps others (and future you):
+
+```markdown
+## FrankenPHP + MariaDB for Drupal
+
+### Setup
+```bash
+make setup
+```
+
+### Access Shell
+```bash
+make shell
+```
+
+### Tear Down
+```bash
+make down
+```
+```
+
+---
+
+Would you like me to scaffold these files for you line-by-line, or tailor the Dockerfile further for specific Drupal modules or PHP extensions? We can make this stack rock-solid.

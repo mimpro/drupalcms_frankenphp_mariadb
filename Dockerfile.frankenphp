@@ -1,0 +1,54 @@
+FROM dunglas/frankenphp:latest
+
+USER root
+RUN echo "memory_limit=512M" > /usr/local/etc/php/conf.d/memory.ini
+
+# remove any pre-bundled app files so new volumes are not pre-populated
+RUN set -eux; rm -rf /app/* /app/.[!.]* 2>/dev/null || true; mkdir -p /app
+
+ARG APP_USER=dev
+ARG APP_UID=1000
+ARG APP_GID=1000
+
+ENV APP_USER=${APP_USER} APP_UID=${APP_UID} APP_GID=${APP_GID} \
+    BASE_ENTRYPOINT=docker-php-entrypoint \
+    BASE_CMD="--config /etc/frankenphp/Caddyfile --adapter caddyfile"
+
+# install basic tools and php extensions (keeps previous logic simplified)
+RUN set -eux; \
+  apt-get update && apt-get install -y --no-install-recommends bash ca-certificates curl unzip rsync libpng-dev libjpeg-dev libfreetype6-dev libzip-dev zlib1g-dev libicu-dev libxml2-dev gosu; \
+  if command -v install-php-extensions >/dev/null 2>&1; then \
+    install-php-extensions gd pdo_mysql mbstring xml zip opcache apcu || true; \
+  else \
+    docker-php-ext-configure gd --with-jpeg --with-freetype || true; \
+    docker-php-ext-install -j"$(nproc)" gd pdo_mysql mbstring xml zip || true; \
+    pecl install apcu || true; docker-php-ext-enable apcu || true; \
+  fi; \
+  rm -rf /var/lib/apt/lists/*
+
+# bring composer binary
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+RUN chmod +x /usr/local/bin/composer || true
+
+# If you want to initialize /app at runtime, place composer.json into /opt/app-src via bind-mount or create it in the volume before first run.
+WORKDIR /opt/app-src
+# don't run composer at build time; installation occurs at container start if /app is empty
+
+# create non-root user
+RUN set -eux; \
+    if ! getent group "${APP_GID}" >/dev/null 2>&1; then groupadd -g "${APP_GID}" "${APP_USER}"; fi; \
+    id -u "${APP_USER}" >/dev/null 2>&1 || useradd --uid "${APP_UID}" --gid "${APP_GID}" --create-home --home-dir "/home/${APP_USER}" --shell /bin/bash "${APP_USER}"; \
+    mkdir -p /data /config /home/${APP_USER} /app; \
+    chown -R "${APP_UID}:${APP_GID}" /app /home/${APP_USER} || true
+
+# runtime entrypoint
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+WORKDIR /app
+EXPOSE 80 443
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+# CMD left to base image
+USER root
+RUN ln -sf /app/.bin/drush /usr/local/bin/drush || true

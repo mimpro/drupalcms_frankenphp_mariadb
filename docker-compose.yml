@@ -1,0 +1,54 @@
+#version: '3.8'
+
+services:
+  frankenphp:
+    build:
+      context: .
+      dockerfile: Dockerfile.frankenphp
+      args:
+        APP_USER: "${APP_USER:-dev}"
+        APP_UID: "${APP_UID:-1000}"
+        APP_GID: "${APP_GID:-1000}"
+    image: gemini-frankenphp:prod
+    container_name: gemini-frankenphp
+    working_dir: /app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_USER: "${APP_USER:-dev}"
+      APP_UID: "${APP_UID:-1000}"
+      APP_GID: "${APP_GID:-1000}"
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    volumes:
+      - drupal_files:/app    # mount volume at /app (persists whole app)
+      - ./caddy/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      - ./caddy/data:/data
+      - ./caddy/config:/config
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: gemini-mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:-rootpass}"
+      MARIADB_DATABASE: "${MARIADB_DATABASE:-drupal}"
+      MARIADB_USER: "${MARIADB_USER:-drupal}"
+      MARIADB_PASSWORD: "${MARIADB_PASSWORD:-drupalpass}"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"${MARIADB_ROOT_PASSWORD}\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  drupal_files:
+    external: true
+  mariadb_data:
+    external: true
